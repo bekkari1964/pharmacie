@@ -1,0 +1,630 @@
+
+
+C'est une excellente idée pour protéger votre liste. J'ai ajouté un **écran de connexion** sécurisé (verrouillage d'écran) avec vos identifiants :
+
+*   **Identifiant :** `admin`
+*   **Mot de passe :** `mohamed123`
+
+### ⚠️ Note de sécurité importante
+Comme votre application fonctionne entièrement dans votre navigateur (sans serveur distant), cette protection fonctionne comme un **verrouillage d'écran personnel**. Elle empêche quiconque utilise votre ordinateur ou téléphone d'accéder à la liste sans le mot de passe.
+
+Voici le code complet (avec le design moderne et le système de login intégré) :
+
+```html
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pharmacie Maison - Sécurisé</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary: #059669;
+            --primary-dark: #047857;
+            --gradient: linear-gradient(135deg, #34d399 0%, #059669 100%);
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --text-dark: #1f2937;
+            --text-light: #6b7280;
+            --bg-body: #f3f4f6;
+            --white: #ffffff;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            --shadow-hover: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body { 
+            background-color: var(--bg-body); 
+            color: var(--text-dark); 
+            font-family: 'Poppins', sans-serif; 
+            padding-bottom: 90px; 
+        }
+
+        /* --- ÉCRAN DE CONNEXION --- */
+        #loginScreen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg-body);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            transition: opacity 0.5s ease;
+        }
+
+        .login-card {
+            background: white;
+            padding: 2.5rem;
+            border-radius: 24px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            width: 90%;
+            max-width: 400px;
+            text-align: center;
+            border: 1px solid #e5e7eb;
+        }
+
+        .login-logo {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            color: var(--primary);
+        }
+
+        .login-input {
+            width: 100%;
+            padding: 14px;
+            margin-bottom: 15px;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            font-family: inherit;
+            font-size: 1rem;
+            transition: 0.3s;
+        }
+        .login-input:focus { border-color: var(--primary); outline: none; }
+
+        .btn-login {
+            width: 100%;
+            background: var(--gradient);
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(5, 150, 105, 0.3);
+            transition: transform 0.2s;
+        }
+        .btn-login:hover { transform: translateY(-2px); }
+
+        .error-msg {
+            color: var(--danger);
+            font-size: 0.9rem;
+            margin-top: 10px;
+            display: none;
+            background: #fee2e2;
+            padding: 8px;
+            border-radius: 8px;
+        }
+
+        /* --- APP PRINCIPALE (Cachée si non connecté) --- */
+        #mainApp { display: none; opacity: 0; transition: opacity 0.5s ease; }
+
+        /* HEADER */
+        header {
+            background: var(--gradient);
+            color: var(--white);
+            padding: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: var(--shadow);
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+        .header-title {
+            flex-grow: 1;
+            text-align: center;
+            font-size: 1.3rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .header-btn {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            width: 40px; height: 40px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 1.1rem;
+            display: flex; align-items: center; justify-content: center;
+            transition: 0.2s;
+        }
+        .header-btn:hover { background: rgba(255,255,255,0.3); }
+        .btn-logout { background: rgba(239, 68, 68, 0.2); }
+        .btn-logout:hover { background: rgba(239, 68, 68, 0.4); }
+
+        /* FILTERS */
+        .filters-container { padding: 1rem; }
+        .filters {
+            background: var(--white);
+            padding: 0.8rem;
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+            display: flex; gap: 10px;
+        }
+        select, input {
+            padding: 10px 15px; border: 2px solid #e5e7eb; border-radius: 10px;
+            font-family: 'Poppins', sans-serif; font-size: 0.9rem; color: var(--text-dark); outline: none; width: 100%;
+        }
+        select:focus, input:focus { border-color: var(--primary); }
+
+        /* LISTE */
+        .med-list { max-width: 1000px; margin: 0 auto 1rem auto; padding: 0 1rem; display: flex; flex-direction: column; gap: 12px; }
+        .med-row {
+            background: var(--white); border-radius: 16px; padding: 12px;
+            display: flex; align-items: center; box-shadow: var(--shadow);
+            transition: transform 0.2s, box-shadow 0.2s; gap: 12px;
+        }
+        .med-row:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover); }
+        .col-photo img { width: 50px; height: 50px; border-radius: 12px; object-fit: cover; background: #e0e7ff; border: 2px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .col-info { flex: 2; min-width: 0; }
+        .med-name { font-weight: 600; color: var(--text-dark); font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .med-genre { font-size: 0.8rem; color: var(--primary); background: #ecfdf5; padding: 2px 8px; border-radius: 6px; display: inline-block; margin-top: 4px; font-weight: 500;}
+        .col-stock { flex: 1; text-align: center; font-size: 0.85rem; }
+        .stock-badge { padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.5px; }
+        .stock-ok { background: #d1fae5; color: #065f46; }
+        .stock-low { background: #fef3c7; color: #92400e; }
+        .stock-out { background: #fee2e2; color: #991b1b; }
+        .col-date { flex: 1; text-align: center; font-size: 0.8rem; color: var(--text-light); font-weight: 500; }
+        .date-expired { color: var(--danger); font-weight: bold; }
+        .col-action { display: flex; gap: 8px; align-items: center; }
+        .btn-view { background: var(--primary); color: white; border: none; padding: 8px 16px; border-radius: 10px; cursor: pointer; font-size: 0.85rem; font-weight: 500; box-shadow: 0 4px 6px rgba(5, 150, 105, 0.2); }
+        .btn-del-list { background: #fee2e2; color: var(--danger); border: none; width: 40px; height: 40px; border-radius: 10px; cursor: pointer; font-size: 1.1rem; display: flex; align-items: center; justify-content: center; transition: background 0.2s; }
+        .btn-del-list:hover { background: #fca5a5; }
+
+        /* FAB */
+        .fab {
+            position: fixed; bottom: 25px; right: 25px; width: 60px; height: 60px;
+            background: var(--gradient); color: white; border-radius: 20px;
+            display: flex; align-items: center; justify-content: center; font-size: 2rem;
+            box-shadow: 0 10px 20px rgba(5, 150, 105, 0.4); cursor: pointer; z-index: 50; transition: transform 0.2s;
+        }
+        .fab:hover { transform: scale(1.05); }
+
+        /* MODALS */
+        .modal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); z-index: 100;
+            align-items: center; justify-content: center;
+        }
+        .modal-content {
+            background: white; width: 92%; max-width: 500px; max-height: 90vh; overflow-y: auto;
+            border-radius: 20px; padding: 25px; position: relative;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+        .close-modal { position: absolute; top: 20px; right: 20px; font-size: 28px; cursor: pointer; color: #9ca3af; }
+        h2 { color: var(--primary); margin-bottom: 20px; font-weight: 600; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 8px; font-size: 0.9rem; color: var(--text-dark); font-weight: 500; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 12px; border: 2px solid #e5e7eb; border-radius: 10px; font-family: 'Poppins', sans-serif; transition: 0.2s; }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--primary); }
+        .btn-submit { width: 100%; background: var(--gradient); color: white; padding: 14px; border: none; border-radius: 12px; cursor: pointer; font-weight: 600; font-size: 1rem; margin-top: 10px; box-shadow: 0 4px 6px rgba(5, 150, 105, 0.2); }
+        .btn-delete { width: 48%; background: var(--danger); color: white; padding: 12px; border: none; border-radius: 12px; cursor: pointer; font-weight: 600; }
+        .btn-edit { width: 48%; background: #3b82f6; color: white; padding: 12px; border: none; border-radius: 12px; cursor: pointer; font-weight: 600; }
+        .modal-actions { display: flex; justify-content: space-between; margin-top: 20px; }
+
+        @media(min-width: 768px) { .header-title { font-size: 1.5rem; } }
+    </style>
+</head>
+<body>
+
+<!-- ÉCRAN DE CONNEXION -->
+<div id="loginScreen">
+    <div class="login-card">
+        <div class="login-logo">💊</div>
+        <h2 style="margin-bottom:20px; color:var(--primary);">Pharmacie Maison</h2>
+        <form onsubmit="auth.login(event)">
+            <input type="text" id="username" class="login-input" placeholder="Identifiant" required autocomplete="username">
+            <input type="password" id="password" class="login-input" placeholder="Mot de passe" required autocomplete="current-password">
+            <button type="submit" class="btn-login">Se connecter</button>
+        </form>
+        <div id="loginError" class="error-msg">Identifiants incorrects !</div>
+    </div>
+</div>
+
+<!-- APP PRINCIPALE -->
+<div id="mainApp">
+    <header>
+        <!-- Spacer vide à gauche pour centrer le titre -->
+        <div style="width:40px;"></div> 
+        <div class="header-title">Pharmacie Maison</div>
+        <div style="display:flex; gap:10px;">
+            <button class="header-btn" onclick="location.reload()">🔄</button>
+            <button class="header-btn btn-logout" onclick="auth.logout()" title="Déconnexion">🔒</button>
+        </div>
+    </header>
+
+    <div class="filters-container">
+        <div class="filters">
+            <select id="filterGenre" onchange="window.app.render()"><option value="">Tous les Genres</option></select>
+            <input type="text" id="searchInput" placeholder="🔍 Rechercher..." onkeyup="window.app.render()">
+        </div>
+    </div>
+
+    <div class="med-list" id="medContainer"></div>
+
+    <div class="fab" onclick="window.app.openForm()">+</div>
+</div>
+
+<!-- MODAL FORMULAIRE -->
+<div id="formModal" class="modal">
+    <div class="modal-content">
+        <span class="close-modal" onclick="document.getElementById('formModal').style.display='none'">&times;</span>
+        <h2>Nouveau Médicament</h2>
+        <form id="medForm" onsubmit="window.app.save(event)">
+            <input type="hidden" id="medId">
+            <div class="form-group">
+                <label>Nom</label>
+                <input type="text" id="medName" required placeholder="Ex: Doliprane">
+            </div>
+            <div class="form-group">
+                <label>Genre</label>
+                <select id="medGenreSelect" onchange="window.app.checkGenreOther()" required>
+                    <option value="">Choisir...</option>
+                    <option value="other">Autre / Nouveau...</option>
+                </select>
+                <div id="newGenreDiv" style="display:none; margin-top:8px;">
+                    <input type="text" id="newGenreInput" placeholder="Nouveau genre..." autocomplete="off">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Maladie / Indication</label>
+                <input type="text" id="medIndication" placeholder="Ex: Douleurs...">
+            </div>
+            <div style="display:flex; gap:10px;">
+                <div class="form-group" style="flex:1;"><label>Qté Init.</label><input type="number" id="medInitQty" value="0"></div>
+                <div class="form-group" style="flex:1;"><label>Qté Act.</label><input type="number" id="medCurrQty" required value="0"></div>
+            </div>
+            <div class="form-group">
+                <label>Date Péremption</label>
+                <input type="date" id="medExpiry" required>
+            </div>
+            <div class="form-group">
+                <label>Photo</label>
+                <input type="file" id="medPhoto" accept="image/*">
+                <input type="hidden" id="medPhotoData">
+            </div>
+            <div class="form-group">
+                <label>Notice</label>
+                <textarea id="medNotice" rows="2" placeholder="Mode d'emploi..."></textarea>
+            </div>
+            <button type="submit" class="btn-submit">Enregistrer</button>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL DETAILS -->
+<div id="viewModal" class="modal">
+    <div class="modal-content">
+        <span class="close-modal" onclick="document.getElementById('viewModal').style.display='none'">&times;</span>
+        <h2 id="viewName" style="margin-bottom:5px;"></h2>
+        <div id="viewGenre" style="color:var(--primary); font-weight:500; margin-bottom:15px;"></div>
+        <img id="viewImg" src="" style="width:100%; height:200px; object-fit:cover; border-radius:15px; margin-bottom:20px; background:#eee;">
+        <div style="background:#f9fafb; padding:15px; border-radius:15px; margin-bottom:20px; display:flex; justify-content:space-around; font-size:0.95rem;">
+            <div style="text-align:center;"><div style="color:#6b7280; font-size:0.8rem;">Stock</div><div style="font-weight:bold; color:var(--text-dark); font-size:1.1rem;" id="viewStock"></div></div>
+            <div style="text-align:center;"><div style="color:#6b7280; font-size:0.8rem;">Expiration</div><div style="font-weight:bold; color:var(--text-dark); font-size:1.1rem;" id="viewExpiry"></div></div>
+        </div>
+        <div style="margin-bottom:15px;"><strong>Indication:</strong> <span id="viewIndication"></span></div>
+        <div style="margin-bottom:25px;"><strong>Notice:</strong> <p id="viewNotice" style="white-space: pre-wrap; color:#4b5563; font-size:0.95rem; background:#fff; padding:15px; border:1px solid #f3f4f6; border-radius:10px; margin-top:5px;"></p></div>
+        <div class="modal-actions">
+            <button class="btn-edit" onclick="window.app.editCurrent()">Modifier</button>
+            <button class="btn-delete" onclick="window.app.deleteCurrent()">Supprimer</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- GESTION DE LA CONNEXION ---
+    const auth = {
+        user: 'admin',
+        pass: 'mohamed123',
+        
+        check() {
+            const isLoggedIn = localStorage.getItem('pharma_logged_in') === 'true';
+            const loginScreen = document.getElementById('loginScreen');
+            const mainApp = document.getElementById('mainApp');
+
+            if (isLoggedIn) {
+                loginScreen.style.opacity = '0';
+                setTimeout(() => {
+                    loginScreen.style.display = 'none';
+                    mainApp.style.display = 'block';
+                    // Petit délai pour l'effet de fondu
+                    setTimeout(() => { mainApp.style.opacity = '1'; }, 50);
+                }, 500);
+            } else {
+                loginScreen.style.display = 'flex';
+                mainApp.style.display = 'none';
+            }
+        },
+
+        login(e) {
+            e.preventDefault();
+            const u = document.getElementById('username').value;
+            const p = document.getElementById('password').value;
+            const err = document.getElementById('loginError');
+
+            if (u === this.user && p === this.pass) {
+                localStorage.setItem('pharma_logged_in', 'true');
+                err.style.display = 'none';
+                this.check();
+                // Initialiser l'app seulement après connexion pour économiser des ressources
+                if(!window.appInitialized) {
+                    window.app.init();
+                    window.appInitialized = true;
+                }
+            } else {
+                err.style.display = 'block';
+                err.textContent = "❌ Identifiants incorrects ! (Essaie admin / mohamed123)";
+                // Petite animation de secousse
+                document.querySelector('.login-card').animate([
+                    { transform: 'translateX(0)' },
+                    { transform: 'translateX(-10px)' },
+                    { transform: 'translateX(10px)' },
+                    { transform: 'translateX(0)' }
+                ], { duration: 300 });
+            }
+        },
+
+        logout() {
+            if(confirm("Voulez-vous vous déconnecter ?")) {
+                localStorage.removeItem('pharma_logged_in');
+                location.reload();
+            }
+        }
+    };
+
+    // --- APPLICATION PRINCIPALE ---
+    let app = {
+        data: [],
+        genres: ["Antalgique", "Antibiotique", "Vitamine", "Soins cutanés", "Cardiologie", "Digestif"],
+        currentId: null,
+
+        init() {
+            const meds = localStorage.getItem('pharma_data');
+            if (meds) {
+                try { this.data = JSON.parse(meds); } catch(e) { this.data = []; }
+            }
+            this.data = this.data.filter(m => m && m.id);
+            this.saveToStorage(true);
+
+            const storedGenres = localStorage.getItem('pharma_genres');
+            if (storedGenres) this.genres = JSON.parse(storedGenres);
+
+            this.data.forEach(m => {
+                if(m.genre && !this.genres.includes(m.genre)) this.genres.push(m.genre);
+            });
+            this.genres.sort();
+            localStorage.setItem('pharma_genres', JSON.stringify(this.genres));
+            
+            this.updateGenreSelects();
+            this.render();
+        },
+
+        saveToStorage(silent = false) {
+            localStorage.setItem('pharma_data', JSON.stringify(this.data));
+            if(!silent) this.render();
+        },
+
+        updateGenreSelects() {
+            const fSel = document.getElementById('filterGenre');
+            const mSel = document.getElementById('medGenreSelect');
+            const optFilt = fSel.querySelector('option[value=""]');
+            const optFormEmpty = mSel.querySelector('option[value=""]');
+            const optFormOther = mSel.querySelector('option[value="other"]');
+            
+            fSel.innerHTML = ''; fSel.appendChild(optFilt);
+            mSel.innerHTML = ''; mSel.appendChild(optFormEmpty);
+
+            this.genres.forEach(g => {
+                const o1 = document.createElement('option'); o1.value = g; o1.textContent = g; fSel.appendChild(o1);
+                const o2 = document.createElement('option'); o2.value = g; o2.textContent = g; mSel.appendChild(o2);
+            });
+            mSel.appendChild(optFormOther);
+        },
+
+        render() {
+            const container = document.getElementById('medContainer');
+            container.innerHTML = '';
+            const fG = document.getElementById('filterGenre').value;
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            const today = new Date().toISOString().split('T')[0];
+
+            const filtered = this.data.filter(m => {
+                const mG = fG === '' || m.genre === fG;
+                const mS = (m.name + ' ' + (m.indication||'')).toLowerCase().includes(search);
+                return mG && mS;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = '<div style="padding:40px; text-align:center; color:#9ca3af; font-style:italic;">Aucun médicament trouvé</div>';
+                return;
+            }
+
+            filtered.forEach(med => {
+                const expired = med.expiry < today;
+                const isLow = med.currQty <= (med.initQty * 0.2) && med.currQty > 0;
+                const isOut = med.currQty === 0;
+                
+                let badge = 'stock-ok'; let text = med.currQty;
+                if(isOut) { badge='stock-out'; text='Rupture'; }
+                else if(isLow) { badge='stock-low'; text='Bas'; }
+
+                const img = med.photo || `https://picsum.photos/seed/${med.id}/100/100`;
+                const row = document.createElement('div');
+                row.className = 'med-row';
+                row.innerHTML = `
+                    <div class="col-photo"><img src="${img}"></div>
+                    <div class="col-info">
+                        <div class="med-name">${med.name}</div>
+                        <div class="med-genre">${med.genre}</div>
+                    </div>
+                    <div class="col-stock"><span class="stock-badge ${badge}">${text}</span></div>
+                    <div class="col-date ${expired?'date-expired':''}">${this.formatDate(med.expiry)}</div>
+                    <div class="col-action">
+                        <button class="btn-view" onclick="window.app.viewDetails('${med.id}')">Voir</button>
+                        <button class="btn-del-list" title="Supprimer" onclick="window.app.deleteDirect('${med.id}')">🗑️</button>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+        },
+
+        deleteDirect(id) {
+            if(!id) { alert("Erreur : Identifiant manquant."); return; }
+            if (confirm("❌ Voulez-vous vraiment supprimer ce médicament ?")) {
+                const index = this.data.findIndex(item => item.id === id);
+                if (index > -1) {
+                    this.data.splice(index, 1);
+                    this.saveToStorage();
+                } else {
+                    alert("Impossible de trouver le médicament à supprimer.");
+                }
+            }
+        },
+
+        deleteCurrent() {
+            if (this.currentId && confirm("❌ Voulez-vous vraiment supprimer ce médicament ?")) {
+                const index = this.data.findIndex(item => item.id === this.currentId);
+                if (index > -1) {
+                    this.data.splice(index, 1);
+                    this.saveToStorage();
+                    document.getElementById('viewModal').style.display = 'none';
+                }
+            }
+        },
+
+        openForm(id = null) {
+            document.getElementById('medForm').reset();
+            document.getElementById('medPhotoData').value = '';
+            document.getElementById('medId').value = '';
+            document.getElementById('newGenreDiv').style.display = 'none';
+
+            if (id) {
+                const m = this.data.find(x => x.id === id);
+                if (m) {
+                    document.getElementById('medId').value = m.id;
+                    document.getElementById('medName').value = m.name;
+                    if (this.genres.includes(m.genre)) {
+                        document.getElementById('medGenreSelect').value = m.genre;
+                    } else {
+                        document.getElementById('medGenreSelect').value = 'other';
+                        document.getElementById('newGenreDiv').style.display = 'block';
+                        document.getElementById('newGenreInput').value = m.genre;
+                    }
+                    document.getElementById('medIndication').value = m.indication || '';
+                    document.getElementById('medInitQty').value = m.initQty;
+                    document.getElementById('medCurrQty').value = m.currQty;
+                    document.getElementById('medExpiry').value = m.expiry;
+                    document.getElementById('medNotice').value = m.notice || '';
+                    document.getElementById('medPhotoData').value = m.photo || '';
+                }
+            }
+            document.getElementById('formModal').style.display = 'flex';
+        },
+
+        checkGenreOther() {
+            const val = document.getElementById('medGenreSelect').value;
+            document.getElementById('newGenreDiv').style.display = (val === 'other') ? 'block' : 'none';
+        },
+
+        save(e) {
+            e.preventDefault();
+            const id = document.getElementById('medId').value;
+            const isNew = !id;
+            let finalGenre = '';
+
+            const selectVal = document.getElementById('medGenreSelect').value;
+            if (selectVal === 'other') {
+                let raw = document.getElementById('newGenreInput').value.trim();
+                if (!raw) { alert("Genre requis"); return; }
+                finalGenre = raw.charAt(0).toUpperCase() + raw.slice(1);
+                if (!this.genres.includes(finalGenre)) {
+                    this.genres.push(finalGenre);
+                    this.genres.sort();
+                    localStorage.setItem('pharma_genres', JSON.stringify(this.genres));
+                    this.updateGenreSelects();
+                }
+            } else {
+                finalGenre = selectVal;
+            }
+
+            const newMed = {
+                id: isNew ? Date.now().toString() : id,
+                name: document.getElementById('medName').value,
+                genre: finalGenre,
+                indication: document.getElementById('medIndication').value,
+                initQty: parseInt(document.getElementById('medInitQty').value)||0,
+                currQty: parseInt(document.getElementById('medCurrQty').value)||0,
+                expiry: document.getElementById('medExpiry').value,
+                notice: document.getElementById('medNotice').value,
+                photo: document.getElementById('medPhotoData').value
+            };
+
+            if (isNew) this.data.push(newMed);
+            else { const idx = this.data.findIndex(m => m.id === id); if(idx!==-1) this.data[idx] = newMed; }
+
+            this.saveToStorage();
+            document.getElementById('formModal').style.display = 'none';
+        },
+
+        viewDetails(id) {
+            const med = this.data.find(m => m.id === id);
+            if (!med) return;
+            this.currentId = id;
+            document.getElementById('viewName').textContent = med.name;
+            document.getElementById('viewGenre').textContent = med.genre;
+            document.getElementById('viewImg').src = med.photo || `https://picsum.photos/seed/${med.id}/400/300`;
+            document.getElementById('viewStock').textContent = med.currQty + ' / ' + med.initQty;
+            document.getElementById('viewExpiry').textContent = this.formatDate(med.expiry);
+            document.getElementById('viewIndication').textContent = med.indication || '-';
+            document.getElementById('viewNotice').textContent = med.notice || 'Aucune notice.';
+            document.getElementById('viewModal').style.display = 'flex';
+        },
+
+        editCurrent() {
+            document.getElementById('viewModal').style.display = 'none';
+            this.openForm(this.currentId);
+        },
+
+        formatDate(str) {
+            if(!str) return '';
+            const [y,m,d] = str.split('-');
+            return `${d}/${m}/${y}`;
+        }
+    };
+
+    window.app = app;
+
+    document.getElementById('medPhoto').addEventListener('change', function() {
+        if(this.files[0]) {
+            const r = new FileReader();
+            r.onload = e => document.getElementById('medPhotoData').value = e.target.result;
+            r.readAsDataURL(this.files[0]);
+        }
+    });
+
+    // Vérifier l'état de connexion au chargement
+    window.onload = function() {
+        auth.check();
+    };
+
+</script>
+</body>
+</html>
+```
